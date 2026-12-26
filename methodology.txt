@@ -1,0 +1,88 @@
+## Measurement methodology
+
+A page is called "not working" only when probes on at least two different networks fail for two rounds in a row, and at least one of those networks is not a volunteer's device. When the evidence is thinner, the site says less, never more.
+
+### What a probe checks
+
+Every 5 minutes, on the clock (10:00, 10:05 and so on), each probe runs one round:
+
+1. **Canaries.** It fetches three tiny endpoints built for connectivity checks: Google's connectivitycheck.gstatic.com/generate\_204, Cloudflare's www.cloudflare.com/cdn-cgi/trace and Mozilla's detectportal.firefox.com/success.txt. If fewer than two answer within 5 seconds, the round is marked "probe unhealthy". It is still uploaded, but it never affects status.
+2. **Each page**, in random order, spread over the first 4 minutes of the round:
+   1. DNS: resolve the name with the device's own resolver.
+   2. TCP: connect to port 443.
+   3. TLS: complete the handshake; record the protocol, the certificate's expiry date and whether it is valid for the name.
+   4. HTTP: one GET; record the status code, time to first byte and total time. Read at most 32 KB (16 KB on mobile data), then close.
+3. **Critical file.** Every third round (every 15 minutes), for pages that have one configured, the first script from the same site that the page's HTML loads, with the same limits.
+
+**Request rules.** GET only. User-Agent `chalrahahai-probe/1.0 (+https://chalrahahai.github.io/methodology)`. Compressed responses accepted. No cookies kept, no JavaScript run, at most 3 redirects within the same site. Timeouts: DNS 5 s, connect 10 s, TLS 10 s, first byte 20 s, total 30 s. No retries within a round, and no extra requests during an outage; confirmations come from Globalping instead. With 10 probes, a portal with two checked pages gets about 4 requests a minute from all our probes combined.
+
+### What each check can return
+
+| Result | When | Counts as |
+| --- | --- | --- |
+| OK | A 2xx or 3xx response within the timeouts | Working |
+| Slow | OK, but time to first byte is above the page's slow line | Slow |
+| Server error | A 5xx response | Failure |
+| Error page | A 200 response whose title matches our published list of error and maintenance phrases | Failure |
+| Timeout | No first byte within 20 s, or more than 30 s in total | Failure |
+| Connection failed | TCP connection refused, reset or unreachable | Failure |
+| TLS failed | Handshake failure, or an expired or wrong certificate | Failure |
+| DNS failed | No answer, NXDOMAIN or SERVFAIL | Failure |
+| Refused | 403, 429 or 451, or a known firewall block page | Not a failure: the portal is turning us away |
+| Not found | 404 or 410 | Not a failure: our address list is probably out of date, so maintainers are alerted |
+| Probe unhealthy | The round's canaries failed | Excluded |
+
+**The slow line.** For each probe and page: the median time to first byte over the previous 7 days, from at least 100 OK checks. A check is slow when it is above both 3 seconds and three times that median. Until a probe has 100 checks for a page, the line is a flat 5 seconds. Each probe is compared with its own history, because a home connection in Agartala and a data centre in Mumbai have very different normal speeds.
+
+### States
+
+| What people see | Rule |
+| --- | --- |
+| **Not working** (नहीं चल रहा) | In each of the last 2 rounds: failures from at least 2 networks and from at least two-thirds of usable probes, and at least one failing network is not a volunteer's device. |
+| **Not working for some** (कुछ लोगों के लिए नहीं चल रहा) | In each of the last 2 rounds: failures from at least 2 networks, but the rule above is not met. |
+| **Slow** (धीमा चल रहा है) | In each of the last 2 rounds: slow or failed checks from at least 2 networks and from at least half of usable probes, and neither rule above is met. |
+| **Working** (चल रहा है) | Latest round: OK checks from at least 2 networks, and none of the rules above is met. |
+| **Can't tell** (अभी पता नहीं) | Fewer than 2 networks with usable results in the latest round, or our data is more than 15 minutes old when the site is built. |
+| **Can't check** (जाँच नहीं कर सकते) | At least two-thirds of usable probes were refused in each of the last 6 rounds (30 minutes). |
+| **Planned maintenance** (निर्धारित रखरखाव) | An official notice, recorded in our config with its link, covers this time. Measurements continue and are shown beneath it. |
+
+The Hindi words are a first draft for native speakers to review.
+
+- **Usable probe:** healthy this round, clock within 10 seconds, round received within 10 minutes, and not excluded for this page.
+- **Network:** an autonomous system, such as Jio, Airtel, BSNL or Oracle. Two probes on Jio count as one network. The collector reads each probe's network from Cloudflare's request data; Globalping reports its own.
+- **Excluded for a page:** a probe whose checks of that page were not OK in at least 90% of rounds over 7 days while other networks were mostly OK. Exclusions are listed publicly.
+- **Two rounds both ways:** a page leaves a problem state only after 2 rounds in a row that no longer meet its rule.
+- **Portal state:** the worst state among its pages, and the sentence names that page, for example "Login page not loading from 3 of 4 networks since 10:20 IST".
+
+### Globalping confirmations
+
+- When any usable probe sees a failed or slow check on a page, the collector asks Globalping for an HTTP GET of the same page from 3 Indian probes on home networks, preferring networks we are not already measuring.
+- Every hour, it also runs one Globalping check per page from an Indian home network, as a standing cross-check.
+- Limits: at most one confirmation per page per 10 minutes, and at most 300 Globalping tests an hour (a free account allows 500).
+- Results count as networks in the rules above. They are stored whole, with Globalping's measurement ID, as evidence. Globalping sends its own User-Agent, and a refusal it receives is handled like ours.
+
+### Timing and counting
+
+- Probes upload each round as soon as its checks finish, normally within 5 minutes of its start.
+- The collector judges a round 1 minute after it closes, so the 10:00 round at 10:06. Rounds arriving later are archived but never change live states.
+- Confirmations are requested as soon as an upload contains a failure, and count toward the round in which Globalping measured them.
+- Globalping results count as probes and networks in both the counts and the totals of every rule. They have no history with us, so their slow line is the flat 5 seconds.
+- A Globalping probe is never a volunteer's device, so its failure meets the "not a volunteer" condition.
+- Probes on the light profile take part in every other round; each rule counts whichever probes reported in that round.
+
+### Incidents
+
+- An incident opens when a page enters "not working" or "not working for some", or stays "slow" for 30 minutes.
+- Its start is the start of the first round that met the rule. Its end is the start of the first of the two good rounds that closed it. Duration is rounded to the minute.
+- Each incident gets a permanent ID (for example GST-2027-0042) and a page with a round-by-round timeline, every probe's result, Globalping measurement IDs, and links to the raw daily files and their hashes.
+- Planned maintenance from an official notice is its own incident type.
+- No commentary. The only words beyond measurements are quoted official statements with links, and corrections.
+
+### Time
+
+All times are stored in UTC (ISO 8601) and shown in IST, as "10:42 IST, 15 Dec 2026 (8 minutes ago)". Incident pages show both IST and UTC.
+
+### Changing the method
+
+Any change to a threshold or rule is proposed in public, open for comment for 7 days, and recorded in a dated changelog. Past states are never recomputed silently; if they are recomputed, both versions are published.
+
