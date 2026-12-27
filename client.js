@@ -53,3 +53,21 @@ if (form)
       button.disabled = false;
     }
   });
+
+function refreshDeadlines(){
+ const future=document.getElementById("future"),past=document.getElementById("past");
+ const hindi=document.documentElement.lang==="hi";
+ for(const p of document.querySelectorAll("[data-due]")){
+   if(Date.parse(p.dataset.due)>Date.now() || p.dataset.expired)continue;
+   p.dataset.expired="true";
+   if(future?.contains(p)){
+     if(!past){p.remove();continue;}
+     if(!past.querySelector("p"))past.replaceChildren();
+     past.append(p);
+   }
+   p.prepend(hindi?"समाप्त · ":"Closed · ");
+ }
+ if(future&&!future.querySelector("p"))future.textContent=hindi?"कोई आगामी तिथि नहीं।":"No upcoming dates listed.";
+}
+refreshDeadlines();
+setInterval(refreshDeadlines,30000);
