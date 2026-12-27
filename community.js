@@ -22,7 +22,8 @@
   try{
    const {items,checks}=await get("/notices");
    const used=["jeemain","neet"].includes(id)?["nta","pib"]:["pib"];
-   const relevant=items.filter(x=>x.portal===id).slice(0,5);
+   const featured=document.querySelector(".announcements p a")?.href;
+   const relevant=items.filter(x=>x.portal===id&&x.url!==featured).slice(0,5);
    list.replaceChildren();
    for(const item of relevant){
      const url=new URL(item.url);
@@ -32,7 +33,7 @@
      p.append(a,node("small",item.source.toUpperCase()+" · "+(item.published?l("Notice file date ","सूचना फ़ाइल की तिथि ")+item.published:l("First seen ","पहली बार मिला ")+stamp(item.first_seen))));
      list.append(p);
    }
-   if(!list.childElementCount)list.append(node("p",l("No matching headlines stored. Check the official source above.","कोई संबंधित सुर्खी दर्ज नहीं है। ऊपर आधिकारिक स्रोत देखें।")));
+   if(!list.childElementCount)list.append(node("p",l("No additional matches stored. Check the official source above.","कोई अतिरिक्त सुर्खी दर्ज नहीं है। ऊपर आधिकारिक स्रोत देखें।")));
    info.textContent=used.map(source=>{
      const c=checks.find(x=>x.source===source);
      const stale=!c?.success||c.state!=="ok"||Date.now()-c.success>(source==="nta"?7:1)*3600000;
@@ -67,3 +68,4 @@
  setInterval(refresh,180000);
  refresh();
 })();
+
