@@ -1,6 +1,7 @@
 const find = (s) => document.querySelector(s);
 const search = find("#search");
-if (search) {
+if (search) search.hidden = false;
+if (search && !find(".grid")) {
   search.hidden = false;
   search.addEventListener("input", () => {
     const rows = [...document.querySelectorAll("[data-name]")];
@@ -61,6 +62,7 @@ function refreshDeadlines(){
    if(Date.parse(p.dataset.due)>Date.now() || p.dataset.expired)continue;
    p.dataset.expired="true";
    if(future?.contains(p)){
+     p.querySelector(".calendar")?.remove();
      if(!past){p.remove();continue;}
      if(!past.querySelector("p"))past.replaceChildren();
      past.append(p);
@@ -109,7 +111,7 @@ setInterval(refreshDeadlines,30000);
      results.textContent=q?l('No matching portals.','कोई पोर्टल नहीं मिला।'):filter==='saved'?l('Use the bookmark on a portal to save it on this device.','इस डिवाइस पर सहेजने के लिए बुकमार्क दबाएँ।'):l('No confirmed issues to show. Check individual portals for missing or inconclusive results.','हाल की जाँच में समस्या की पुष्टि नहीं हुई। कुछ पोर्टल का डेटा सीमित है।')
      const reset=document.createElement('button')
      reset.textContent=l('Show all portals','सभी पोर्टल देखें')
-     reset.onclick=()=>{filter='all';search.value='';apply();search.focus()}
+     reset.onclick=()=>{filter='all';search.value='';apply();topResults()}
      results.append(' ',reset)
    }
  }
@@ -123,24 +125,31 @@ setInterval(refreshDeadlines,30000);
      if(t.hidden)el('[data-filter=saved]').focus()
    }
  }
- const phone=matchMedia('(max-width:660px)'),tools=el('.tools'),lookup=el('.lookup'),hero=el('.hero')
+ const phone=matchMedia('(max-width:660px)')
+ const tools=el('.tools')
+ const lookup=el('.lookup')
  const original=search.placeholder
- const dock=()=>tools.classList.toggle('docked',phone.matches&&hero.getBoundingClientRect().bottom<=76)
  function place(){
    if(phone.matches)tools.prepend(lookup)
    else el('.intro').append(lookup)
    search.placeholder=phone.matches?l('Search portals or services','पोर्टल या सेवा खोजें'):original
    search.enterKeyHint='search'
-   dock()
  }
  place()
  phone.addEventListener('change',place)
- window.addEventListener('scroll',dock,{passive:true})
+ const start=document.createElement('div')
+ tools.before(start)
  function topResults(){
-   if(phone.matches&&hero.getBoundingClientRect().bottom<75)window.scrollBy(0,hero.getBoundingClientRect().bottom-75)
+   if(phone.matches && start.getBoundingClientRect().top<0)start.scrollIntoView()
  }
- for(const b of tabs)b.onclick=()=>{filter=b.dataset.filter;apply();topResults()}
+ for(const b of tabs)b.onclick=()=>{
+   filter=b.dataset.filter
+   search.blur()
+   apply()
+   topResults()
+ }
  search.oninput=()=>{apply();topResults()}
+ window.addEventListener('pageshow',apply)
  document.addEventListener('keydown',e=>{
    if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&e.target!==search){e.preventDefault();search.focus()}
    if(e.target!==search)return
@@ -152,3 +161,75 @@ setInterval(refreshDeadlines,30000);
  new MutationObserver(apply).observe(el('[data-stamp]'),{childList:true})
  apply()
 })();
+
+;(() => {
+  const hi = document.documentElement.lang === "hi"
+  const actions = document.querySelector(".actions")
+  if (actions) {
+    const share = document.createElement("button")
+    share.className = "secondary"
+    const label = hi ? "लिंक शेयर करें" : "Share portal"
+    share.textContent = label
+    actions.append(share)
+    share.onclick = async () => {
+      const url = location.href.split("#")[0]
+      if (navigator.share) {
+        try {
+          await navigator.share({title: document.title, url})
+          return
+        } catch (error) {
+          if (error.name === "AbortError") return
+        }
+      }
+      try {
+        await navigator.clipboard.writeText(url)
+        share.textContent = hi ? "लिंक कॉपी हुआ" : "Link copied"
+        setTimeout(() => { share.textContent = label }, 2500)
+      } catch {
+        window.prompt(hi ? "लिंक कॉपी करें" : "Copy portal link", url)
+      }
+    }
+  }
+  const utc = date => date.toISOString().replace(/[-:]/g,"").replace(/\.\d+Z$/,"Z")
+  const escapeText = text => text.replace(/([\\;,])/g,"\\$1").replace(/\r?\n/g,"\\n")
+  function fold(line) {
+    const encoder = new TextEncoder()
+    let result = "", size = 0
+    for (const char of line) {
+      const bytes = encoder.encode(char).length
+      if (size + bytes > 75) {
+        result += "\r\n "
+        size = 1
+      }
+      result += char
+      size += bytes
+    }
+    return result
+  }
+  for (const item of document.querySelectorAll("#future [data-due]")) {
+    const end = new Date(item.dataset.due)
+    const title = item.querySelector("a")?.textContent
+    if (!title || !(end > Date.now())) continue
+    const button = document.createElement("button")
+    button.className = "calendar"
+    button.textContent = hi ? "कैलेंडर में जोड़ें" : "Add to calendar"
+    item.append(button)
+    button.onclick = () => {
+      const link = item.querySelector("a").href
+      const source = item.querySelector('a[href^="https:"]')?.href || link
+      const event = [
+        "BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Chal Raha Hai//Deadlines//EN",
+        "BEGIN:VEVENT","UID:"+utc(end)+"-"+encodeURIComponent(source)+"@deep28777.github.io",
+        "DTSTAMP:"+utc(new Date()),"DTSTART:"+utc(end),"SUMMARY:"+escapeText(title),
+        "URL:"+source,"DESCRIPTION:"+escapeText(source),
+        "BEGIN:VALARM","TRIGGER:-P1D","ACTION:DISPLAY","DESCRIPTION:"+escapeText(title),
+        "END:VALARM","END:VEVENT","END:VCALENDAR",""
+      ].map(fold).join("\r\n")
+      const file = document.createElement("a")
+      file.href = URL.createObjectURL(new Blob([event],{type:"text/calendar;charset=utf-8"}))
+      file.download = "deadline-"+utc(end)+".ics"
+      file.click()
+      setTimeout(()=>URL.revokeObjectURL(file.href),60000)
+    }
+  }
+})()
