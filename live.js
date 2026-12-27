@@ -76,18 +76,9 @@
       document.querySelectorAll(".measurement,#networks").forEach(e=>e.replaceChildren());
     }
   }
-  async function counts(){
-    const box=document.querySelector(".box [data-current]");
-    if(!box)return;
-    try{
-      const res=await fetch(document.body.dataset.reports+"/counts",{credentials:"omit",signal:AbortSignal.timeout(10000)});
-      if(!res.ok)throw Error();
-      const v=(await res.json())[id];
-      box.textContent=v?v.total+lang(" in the last hour"," पिछले घंटे में")+" · "+Object.entries(v.counts).map(([k,n])=>k+" "+n).join(", ")+(v.concentrated?lang(" · Mostly one network"," · मुख्यतः एक नेटवर्क"):""):lang("Counts appear from five reports per hour.","एक घंटे में पाँच रिपोर्ट मिलने पर संख्या दिखती है।");
-    }catch{box.textContent=lang("Report counts unavailable","रिपोर्ट संख्या उपलब्ध नहीं है");}
-  }
-  function reload(){if(!document.hidden){refresh();counts();}}
+  function reload(){if(!document.hidden){refresh();}}
   document.addEventListener("visibilitychange",reload);
   setInterval(reload,180000);
   reload();
 })();
+

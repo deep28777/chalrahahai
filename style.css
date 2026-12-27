@@ -267,3 +267,11 @@ html[lang="hi"] h1 {
     width: 100%;
   }
 }
+
+#community-trends,.announcements{padding:18px 20px;background:#f2f4f6;border-radius:10px;margin:20px 0;overflow-wrap:anywhere}
+#community-trends,#trend:not(:empty){border-left:4px solid #bd8200;padding-left:14px}
+#trend:not(:empty){margin-bottom:12px}
+[data-signal]{color:#365673;font-weight:600}
+.announcements h2{margin:0 0 8px}
+.announcements p{margin:12px 0}
+#notice-time{border-top:1px solid #d3d8de;padding-top:12px}
