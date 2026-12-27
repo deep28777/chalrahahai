@@ -368,3 +368,56 @@ main:not(:has(.hero)) a.btn:hover{background:#005345}
 #problem{scroll-margin-top:24px}
 #problem[open] summary{margin-bottom:14px}
 @media(max-width:380px){.hero .kicker{letter-spacing:1px;font-size:9px}.filters button{font-size:12px;padding-inline:5px}.brand{font-size:16px}.lookup input::placeholder{font-size:12px}.actions{font-size:14px}}
+@media(max-width:660px){
+ header{padding:10px 16px 0;gap:4px}
+ nav a,.actions a,summary,.back,.alerts{min-height:44px;display:inline-flex;align-items:center}
+ nav a{justify-content:center;min-width:44px}
+ nav a.active{box-shadow:inset 0 -3px var(--green)}
+ nav a:last-child{border:0;padding-left:0}
+ .hero{padding:18px 17px 15px}
+ .hero h1,html[lang=hi] .hero h1{font-size:clamp(25px,7.3vw,34px);max-width:58%;margin:12px 0 6px;line-height:1.12}
+ html[lang=hi] .hero h1{line-height:1.3}
+ .hero p{display:none}
+ .hero{padding-bottom:69px}
+ .sky{width:min(64%,290px);bottom:43px;right:-5%;mask-image:linear-gradient(black 85%,transparent)}
+ .tools:has(.lookup){position:sticky;top:0;z-index:5;gap:9px;margin:-62px 0 12px;padding:6px 0 8px;background:linear-gradient(transparent 60px,#f7f9fa 61px)}
+ .tools .lookup{width:calc(100% - 28px);margin:auto;min-height:50px;box-shadow:0 3px 10px #183f3b10}
+ .tools .lookup input::placeholder{font-size:14px}
+ .tools.docked{background:#f7f9fa;box-shadow:0 6px 9px -9px #21454280}
+ .tools.docked .lookup{width:100%}
+ .filters button{min-height:44px;font-size:14px;padding:8px 9px}
+ .filters button[aria-pressed=true]{background:#103f38}
+ .tools [data-stamp]{font-size:12px;margin-left:1px}
+ .grid{gap:10px}
+ .tile .row{padding:14px;gap:6px 12px}
+ .tile .pin{width:46px;height:46px;align-items:center;justify-content:center;right:5px;top:4px}
+ .pin svg{width:21px;height:21px}
+ .identity small{font-size:14px}
+ .tile .status,.tile [data-signal]{font-size:13px;padding:3px 10px}
+ .tile{scroll-margin-top:165px}
+ .skip:focus{z-index:10}
+ #problem summary{display:list-item;line-height:44px}
+ .actions a{font-size:15px}
+ .actions{gap:6px 12px}
+ #future p,#past p{padding:10px 0}
+ footer a{padding:10px 0}
+}
+@media(max-width:370px){
+ .filters button{font-size:12px;padding:7px 5px}
+ .tools .lookup input::placeholder{font-size:13px}
+ .hero .kicker{font-size:9px}
+ .hero h1,html[lang=hi] .hero h1{font-size:23px}
+ .tools [data-stamp]{font-size:11px}
+}
+@media(max-height:500px){.tools:has(.lookup){position:relative}}
+@media(max-width:660px){
+ .filters button{min-width:44px}
+ .hero{padding-bottom:82px}
+ .sky{bottom:56px}
+ .tools:has(.lookup){margin-top:-75px;gap:12px;background:linear-gradient(transparent 73px,#f7f9fa 74px)}
+ .tools.docked:has(.lookup){background:#f7f9fa}
+ .measurement a{white-space:nowrap;display:inline-block;padding:6px 0}
+ .measurement{margin:6px 0 12px}
+ .eyebrow{margin-top:14px}
+ .hero:has(.lookup[hidden]){padding-bottom:16px}
+}

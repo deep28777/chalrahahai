@@ -123,8 +123,24 @@ setInterval(refreshDeadlines,30000);
      if(t.hidden)el('[data-filter=saved]').focus()
    }
  }
- for(const b of tabs)b.onclick=()=>{filter=b.dataset.filter;apply()}
- search.oninput=apply
+ const phone=matchMedia('(max-width:660px)'),tools=el('.tools'),lookup=el('.lookup'),hero=el('.hero')
+ const original=search.placeholder
+ const dock=()=>tools.classList.toggle('docked',phone.matches&&hero.getBoundingClientRect().bottom<=76)
+ function place(){
+   if(phone.matches)tools.prepend(lookup)
+   else el('.intro').append(lookup)
+   search.placeholder=phone.matches?l('Search portals or services','पोर्टल या सेवा खोजें'):original
+   search.enterKeyHint='search'
+   dock()
+ }
+ place()
+ phone.addEventListener('change',place)
+ window.addEventListener('scroll',dock,{passive:true})
+ function topResults(){
+   if(phone.matches&&hero.getBoundingClientRect().bottom<75)window.scrollBy(0,hero.getBoundingClientRect().bottom-75)
+ }
+ for(const b of tabs)b.onclick=()=>{filter=b.dataset.filter;apply();topResults()}
+ search.oninput=()=>{apply();topResults()}
  document.addEventListener('keydown',e=>{
    if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&e.target!==search){e.preventDefault();search.focus()}
    if(e.target!==search)return
