@@ -11,6 +11,7 @@
    return r.json();
  };
  const list=document.querySelector("#notice-list");
+ if(list)list.textContent=l("Loading notices…","सूचनाएँ लोड हो रही हैं…");
  const labels=[...document.querySelectorAll("[data-signal]")];
  const banner=document.querySelector("#community-trends");
  const trend=document.querySelector("#trend");

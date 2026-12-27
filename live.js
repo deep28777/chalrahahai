@@ -25,6 +25,7 @@
     target.replaceChildren(dot,document.createTextNode(labels[state][1]));
   }
   const statusText=document.querySelector("[data-stamp]");
+  if(statusText)statusText.textContent=lang("Checking portals…","जाँच जारी है…");
   const changes=document.querySelector("#changes");
   const health=document.querySelector("#networks");
   const fresh=row=>row.stamp && Date.now()-row.stamp<900000;
@@ -33,7 +34,7 @@
     if(!scope.length)return;
     const latest=Math.max(...scope.filter(fresh).map(r=>r.stamp),0);
     if(statusText)statusText.textContent=latest?
-      lang("Latest check · ","पिछली जाँच · ")+date(latest)+" · Globalping · "+minutes+lang(" min per page"," मिनट प्रति पेज"):
+      lang("Latest check · ","पिछली जाँच · ")+date(latest)+" · "+minutes+lang(" min checks"," मिनट पर जाँच"):
       lang("Waiting for recent Globalping checks","नई जाँच की प्रतीक्षा है");
     if(health)health.replaceChildren();
     for(const row of scope){

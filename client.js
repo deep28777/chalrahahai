@@ -71,3 +71,68 @@ function refreshDeadlines(){
 }
 refreshDeadlines();
 setInterval(refreshDeadlines,30000);
+
+;(()=>{
+ const problem=document.querySelector('#problem')
+ if(problem){
+   const reveal=()=>{if(location.hash==='#problem')problem.open=true}
+   window.addEventListener('hashchange',reveal)
+   document.querySelector('[href="#problem"]')?.addEventListener('click',()=>problem.open=true)
+   reveal()
+ }
+ const search=document.querySelector('#search')
+ if(!search||!document.querySelector('.grid'))return
+ const hi=document.documentElement.lang==='hi',l=(a,b)=>hi?b:a
+ const el=s=>document.querySelector(s),tiles=[...document.querySelectorAll('.tile')],tabs=[...document.querySelectorAll('[data-filter]')]
+ const aliases={epfo:'pf balance uan provident fund पीएफ',myaadhaar:'aadhaar aadhar uidai आधार',incometax:'itr pan income tax',gst:'goods services tax',jeemain:'engineering iit',nsp:'scholarship छात्रवृत्ति',neet:'medical',passport:'पासपोर्ट',mca:'company registration',digilocker:'documents marksheet',ssc:'staff selection',upsc:'ias civil services'}
+ const norm=s=>s.toLowerCase().replace(/[\s.-]/g,'')
+ let filter='all',saved=new Set()
+ try{saved=new Set(JSON.parse(localStorage.getItem('crh.saved')||'[]'))}catch{}
+ const results=el('#empty')
+ function apply(){
+   const q=norm(search.value),counts={all:0,issues:0,community:0,saved:0}
+   for(const t of tiles){
+     const a=t.querySelector('a'),id=a.dataset.portal
+     const match=norm(a.dataset.name+' '+(aliases[id]||'')).includes(q)
+     const groups={all:true,issues:!!a.querySelector('.down,.partial,.slow'),community:!!a.querySelector('[data-signal]'),saved:saved.has(id)}
+     for(const k in groups)if(match&&groups[k])counts[k]++
+     t.hidden=!match||!groups[filter]
+     a.hidden=false
+     t.querySelector('.pin').setAttribute('aria-pressed',groups.saved)
+   }
+   for(const b of tabs){
+     b.setAttribute('aria-pressed',filter===b.dataset.filter)
+     b.querySelector('span').textContent=counts[b.dataset.filter]
+   }
+   results.hidden=!!counts[filter]
+   if(!results.hidden){
+     results.textContent=q?l('No matching portals.','कोई पोर्टल नहीं मिला।'):filter==='saved'?l('Use the bookmark on a portal to save it on this device.','इस डिवाइस पर सहेजने के लिए बुकमार्क दबाएँ।'):l('No confirmed issues to show. Check individual portals for missing or inconclusive results.','हाल की जाँच में समस्या की पुष्टि नहीं हुई। कुछ पोर्टल का डेटा सीमित है।')
+     const reset=document.createElement('button')
+     reset.textContent=l('Show all portals','सभी पोर्टल देखें')
+     reset.onclick=()=>{filter='all';search.value='';apply();search.focus()}
+     results.append(' ',reset)
+   }
+ }
+ for(const t of tiles){
+   const b=t.querySelector('.pin'),id=t.querySelector('a').dataset.portal
+   b.hidden=false
+   b.onclick=()=>{
+     saved.has(id)?saved.delete(id):saved.add(id)
+     try{localStorage.setItem('crh.saved',JSON.stringify([...saved]))}catch{b.title=l('Saved for this visit only','केवल इस बार के लिए सहेजा गया')}
+     apply()
+     if(t.hidden)el('[data-filter=saved]').focus()
+   }
+ }
+ for(const b of tabs)b.onclick=()=>{filter=b.dataset.filter;apply()}
+ search.oninput=apply
+ document.addEventListener('keydown',e=>{
+   if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&e.target!==search){e.preventDefault();search.focus()}
+   if(e.target!==search)return
+   if(e.key==='Escape'){search.value='';apply()}
+   const visible=tiles.filter(t=>!t.hidden)
+   if(e.key==='Enter'&&visible.length===1)visible[0].querySelector('a').click()
+ })
+ el('.lookup').hidden=el('.filters').hidden=false
+ new MutationObserver(apply).observe(el('[data-stamp]'),{childList:true})
+ apply()
+})();
