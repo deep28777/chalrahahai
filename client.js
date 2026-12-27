@@ -233,3 +233,26 @@ setInterval(refreshDeadlines,30000);
     }
   }
 })()
+
+;(() => {
+  const input = document.querySelector('#missionSearch')
+  if (!input) return
+  const stage = document.querySelector('#stage')
+  const cards = [...document.querySelectorAll('[data-stage]')]
+  const hindi = document.documentElement.lang === 'hi'
+  function filter() {
+    const query = input.value.toLowerCase().trim()
+    let count = 0
+    for (const card of cards) {
+      const text = card.dataset.key + ' ' + card.textContent
+      card.hidden = (stage.value !== 'all' && stage.value !== card.dataset.stage)
+        || !text.toLowerCase().includes(query)
+      if (!card.hidden) count++
+    }
+    document.querySelector('#matches').textContent = hindi ? count+' रिकॉर्ड' : count+' records'
+  }
+  input.addEventListener('input',filter)
+  stage.addEventListener('change',filter)
+  document.querySelector('.finder').hidden = false
+  filter()
+})()

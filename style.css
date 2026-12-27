@@ -454,3 +454,30 @@ button.secondary:hover,button.calendar:hover,button.reload:hover{color:white}
 .refreshLine .reload{font-size:13px;padding:6px 10px;flex:none}
 @media(min-width:950px){.tools .refreshLine{width:auto}}
 @media(max-width:660px){.tile,#future,#empty,#changes{scroll-margin-top:200px}}
+
+body[data-id=missions] main{max-width:1120px}
+.tracker summary{min-height:44px;line-height:1.6}
+.finder,.missions{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.finder select,.finder input{width:100%;min-width:0;margin:0;border-color:#bdd4cf;color:var(--ink)}
+#matches{font-size:14px;color:var(--soft)}
+.missions article{background:white;border:1px solid var(--line);padding:22px;border-radius:18px;scroll-margin:16px;display:flex;flex-direction:column;align-items:flex-start}
+.missions article:target{border-color:var(--green)}
+.missions h2{margin:10px 0 4px;line-height:1.28}
+.missions h2 a{color:var(--ink)!important;text-decoration:none}
+.missions progress{width:100%;accent-color:var(--green);height:14px;margin:5px 0}
+.missions .stage{padding:4px 10px;border-radius:9px;background:#edf1f4;color:#405469;font-weight:650;font-size:13px}
+[data-stage=late] .stage{background:#ffe8e4;color:#9f321e}
+[data-stage=extended] .stage{background:#fff1d4;color:#874d00}
+[data-stage=met] .stage,[data-stage=open] .stage{background:#def7ed;color:#006250}
+.missions p{font-size:15px;color:#355451}
+.missions p+small{margin-top:auto}
+.totals,.sources{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;margin-top:18px;justify-content:space-between}
+.sources{border-top:1px solid var(--line);padding-top:6px;gap:0 10px;font-size:14px}
+.sources a{padding:11px 0}
+@media(max-width:860px){
+ .finder,.missions{grid-template-columns:1fr;gap:12px}
+ .missions article{padding:17px}
+ nav a[href^="method"]{display:none}
+ nav{gap:5px}
+}
+@media(max-width:365px){nav{font-size:13px}}

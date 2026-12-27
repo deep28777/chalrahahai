@@ -9,7 +9,7 @@
     partial: ["!", lang("Not working for some","कुछ लोगों के लिए नहीं चल रहा")],
     slow: ["◷", lang("Slow","धीमा है")],
     blocked: ["–", lang("Can’t check","जाँच नहीं कर सकते")],
-    unknown: ["?", lang("Can’t tell","अभी पता नहीं")]
+    unknown: ["?", lang("Inconclusive","अधूरी जाँच")]
   };
   const rank = ["ok","blocked","unknown","slow","partial","down"];
   const id = document.body.dataset.id;
@@ -17,12 +17,19 @@
   const create = (tag,text) => {
     const e=document.createElement(tag);e.textContent=text;return e;
   };
-  function show(target,state){
+  function show(target,state,row){
+    let label=labels[state][1]
+    if(row && state==="unknown"){
+      if(!fresh(row))label=lang("No recent check","हाल की जाँच नहीं")
+      else if(row.networks===1)label=lang("Only 1 network","सिर्फ 1 नेटवर्क")
+      else if(!row.networks)label=lang("No usable response","मान्य उत्तर नहीं")
+      else label=lang("Awaiting confirmation","पुष्टि बाकी")
+    }
     if(!target)return;
     const dot=create("span",labels[state][0]);
     dot.className="dot "+state;
     dot.setAttribute("aria-hidden","true");
-    target.replaceChildren(dot,document.createTextNode(labels[state][1]));
+    target.replaceChildren(dot,document.createTextNode(label));
   }
   const statusText=document.querySelector("[data-stamp]");
   if(statusText)statusText.textContent=lang("Checking portals…","जाँच जारी है…");
@@ -52,7 +59,7 @@
       if(health)health.append(create("p",row.page+" · "+meta));
       const page=document.querySelector('[data-page="'+row.page+'"]');
       if(page){
-        show(page.querySelector("[data-live]"),state);
+        show(page.querySelector("[data-live]"),state,row);
         const info=page.nextElementSibling;
         if(info?.matches(".measurement")){
           info.textContent=meta;
@@ -67,7 +74,8 @@
     for(const portal of new Set(scope.map(r=>r.portal))){
       const states=scope.filter(r=>r.portal===portal).map(r=>fresh(r)?r.state:"unknown");
       const state=states.sort((a,b)=>rank.indexOf(b)-rank.indexOf(a))[0];
-      show(document.querySelector(id===portal?"main > [data-live]":'[data-portal="'+portal+'"] [data-live]'),state);
+      const reason=scope.find(r=>r.portal===portal && (!fresh(r)||r.state==="unknown"))
+      show(document.querySelector(id===portal?"main > [data-live]":'[data-portal="'+portal+'"] [data-live]'),state,reason);
     }
     if(changes){
       const list=events.filter(e=>scope.some(r=>r.page===e.page))

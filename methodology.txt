@@ -1,4 +1,4 @@
-Globalping requests each eligible public page over HTTPS from two Indian access networks. We count distinct network numbers (ASNs). Probes rotate. We do not log in, submit forms or test payments. A redirect can count as reachable. Checks are staggered.
+Globalping requests each eligible public page over HTTPS using up to three Indian access probes. We use the first two valid responses from distinct networks in the returned order. The spare fills a missing or duplicate slot. We count distinct network numbers (ASNs). Probes rotate. We do not log in, submit forms or test payments. A redirect can count as reachable. Checks are staggered.
 
 Two successful responses are needed for Working. Two consecutive rounds with HTTP 5xx responses from both networks indicate Not working. A first byte after five seconds counts as slow. Two slow or failed networks in consecutive rounds indicate Slow. Repeated refusals are shown separately after six rounds. Missing or incomplete results, including timeouts, are inconclusive. Results expire after 15 minutes. Visitor reports never change these measurements.
 
