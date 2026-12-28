@@ -234,25 +234,137 @@ setInterval(refreshDeadlines,30000);
   }
 })()
 
+ 
 ;(() => {
-  const input = document.querySelector('#missionSearch')
-  if (!input) return
-  const stage = document.querySelector('#stage')
+  const get = id => document.getElementById(id)
+  const search = get('missionSearch')
+  if (!search) return
+  const hi = document.documentElement.lang === 'hi'
+  const t = (en,hindi) => hi ? hindi : en
+  const number = value => value.toLocaleString('en-IN',{maximumFractionDigits:2})
+  const date = value => new Date(value).toLocaleDateString(hi?'hi-IN':'en-IN',{
+    day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'
+  })
   const cards = [...document.querySelectorAll('[data-stage]')]
-  const hindi = document.documentElement.lang === 'hi'
+  const tabs = [...document.querySelectorAll('[data-scope]')]
+  let scope = 'all'
+  const key = value => value.toLowerCase().replace(/[\s.-]/g,'')
   function filter() {
-    const query = input.value.toLowerCase().trim()
     let count = 0
+    const query = key(search.value)
     for (const card of cards) {
-      const text = card.dataset.key + ' ' + card.textContent
-      card.hidden = (stage.value !== 'all' && stage.value !== card.dataset.stage)
-        || !text.toLowerCase().includes(query)
+      const content = card.dataset.key + ' ' + card.textContent
+      card.hidden = (scope !== 'all' && !card.dataset.group.split(' ').includes(scope))
+        || (get('region').value && card.dataset.region !== get('region').value)
+        || (get('stage').value !== 'all' && card.dataset.stage !== get('stage').value)
+        || !key(content).includes(query)
       if (!card.hidden) count++
     }
-    document.querySelector('#matches').textContent = hindi ? count+' रिकॉर्ड' : count+' records'
+    for (const tab of tabs) tab.setAttribute('aria-pressed',tab.dataset.scope===scope)
+    get('matches').textContent = count ? count+t(' records',' रिकॉर्ड') : t('No matching records','कोई रिकॉर्ड नहीं मिला')
+    get('resetTracker').hidden = count === cards.length
   }
-  input.addEventListener('input',filter)
-  stage.addEventListener('change',filter)
+  function reset() {
+    scope = 'all'
+    search.value = ''
+    get('stage').value = 'all'
+    get('region').value = ''
+    filter()
+  }
+  for (const tab of tabs) tab.onclick = () => {
+    scope = tab.dataset.scope
+    get('region').value = ''
+    get('stage').value = 'all'
+    filter()
+  }
+  search.oninput = filter
+  get('stage').onchange = filter
+  get('region').onchange = filter
+  get('resetTracker').onclick = reset
   document.querySelector('.finder').hidden = false
   filter()
+
+  function reveal() {
+    const target = get(location.hash.slice(1))
+    if (target?.matches('[data-stage]')) {
+      if (target.hidden) reset()
+      target.scrollIntoView()
+    }
+  }
+  window.addEventListener('hashchange',reveal)
+  let data = JSON.parse(get('initialFigures').textContent)
+  const hindiNames = ['अंडमान और निकोबार','आंध्र प्रदेश','अरुणाचल प्रदेश','असम','बिहार','चंडीगढ़','छत्तीसगढ़','दिल्ली','गोवा','गुजरात','हरियाणा','हिमाचल प्रदेश','जम्मू और कश्मीर','झारखंड','कर्नाटक','केरल','लद्दाख','लक्षद्वीप','मध्य प्रदेश','महाराष्ट्र','मणिपुर','मेघालय','मिज़ोरम','नागालैंड','ओडिशा','पुदुचेरी','पंजाब','राजस्थान','सिक्किम','तमिल नाडु','तेलंगाना','दादरा और नगर हवेली और दमन और दीव','त्रिपुरा','उत्तर प्रदेश','उत्तराखंड','पश्चिम बंगाल']
+  const translated = new Map(data.bank.rows.map((row,index)=>[row.name,hindiNames[index]]))
+  const metric = get('metric')
+  const first = get('first')
+  const second = get('second')
+  const node = (tag,text) => {
+    const el = document.createElement(tag)
+    el.textContent = text
+    return el
+  }
+  function compare(){
+    const rows = [first,second].map(select=>data.bank.rows.find(r=>r.name===select.value))
+    const max = Math.max(1,...rows.map(row=>row[metric.value]))
+    get('bars').replaceChildren(...rows.map(row=>{
+      const line=node('div','')
+      const bar=node('i','')
+      bar.style.width = 100*row[metric.value]/max+'%'
+      line.append(bar,node('b',number(row[metric.value])))
+      line.setAttribute('aria-label',row.name+' '+number(row[metric.value]))
+      return line
+    }))
+  }
+  for (const select of [first,second,metric]) select.onchange=()=>{
+    if(first.value===second.value){
+      const other=select===first?second:first
+      other.value=data.bank.rows.find(row=>row.name!==select.value).name
+    }
+    compare()
+  }
+  function render(snapshotOnly){
+    const {bank,mp}=data
+    const stale = source => snapshotOnly || !source.ok || Date.now()-source.checked>86400000
+    const checked = source => (stale(source)?t('Saved copy','सहेजी प्रति'):t('Checked','जाँच'))+' · '+date(source.checked)
+    get('bankTotal').textContent=number(bank.total)
+    get('bankDate').textContent=t('Report','रिपोर्ट')+' · '+date(bank.date)+'  /  '+checked(bank)
+    get('mpCounts').replaceChildren(node('b',number(mp.eligible)+t(' eligible applicants',' पात्र आवेदक')),
+      node('small',number(mp.applications)+t(' applications',' आवेदन')+' · '+checked(mp)))
+    for (const select of [first,second]) {
+      const old=select.value || (select===first?'Karnataka':'Telangana')
+      select.replaceChildren(...bank.rows.map(row=>new Option(hi ? translated.get(row.name)||row.name : row.name,row.name)))
+      if(bank.rows.some(row=>row.name===old))select.value=old
+    }
+    compare()
+  }
+  render(true)
+  reveal()
+  const base='https://raw.githubusercontent.com/deep28777/chalrahahai-notices/main/'
+  async function read(file){
+    const response=await fetch(base+file,{credentials:'omit',signal:AbortSignal.timeout(12000)})
+    if(!response.ok)throw Error('Source unavailable')
+    return response.json()
+  }
+  read('schemes.json').then(next=>{
+    const bank=next.bank
+    if(bank.checked>=data.bank.checked && bank.date>=data.bank.date && bank.rows.length===36
+       && bank.rows.every(row=>typeof row.name==='string' && row.rural+row.urban===row.total
+         && ['rural','urban','total','cards','balance'].every(k=>Number.isFinite(row[k])&&row[k]>=0))
+       && bank.rows.reduce((sum,row)=>sum+row.total,0)===bank.total)data.bank=bank
+    const mp=next.mp
+    if(mp.checked>=data.mp.checked && Number.isSafeInteger(mp.eligible) && Number.isSafeInteger(mp.applications)
+       && mp.eligible<=mp.applications)data.mp=mp
+    render(false)
+  }).catch(()=>render(true))
+  const news=get('bulletins')
+  read('policy-news.json').then(feed=>{
+    news.textContent=t('PIB announcements checked ','पीआईबी सूचनाओं की जाँच ')+date(feed.checked)
+    for(const item of feed.items.slice(0,6)){
+      if(!/^\d{5,10}$/.test(item.id))continue
+      const a=node('a',item.title)
+      a.href='https://www.pib.gov.in/PressReleasePage.aspx?PRID='+item.id
+      news.append(document.createElement('br'),a)
+    }
+    if(feed.items.length)news.parentElement.querySelector('summary').textContent=t('Official news & methodology','सरकारी समाचार और तरीका')
+  }).catch(()=>{news.textContent=t('Announcement feed unavailable','सूचना सेवा उपलब्ध नहीं है')})
 })()
