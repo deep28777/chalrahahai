@@ -356,6 +356,39 @@ setInterval(refreshDeadlines,30000);
        && mp.eligible<=mp.applications)data.mp=mp
     render(false)
   }).catch(()=>render(true))
+  const dashboard = JSON.parse(get('dashboardData').textContent)
+  const labels = {
+    kisan:[['Farmers benefited','लाभार्थी किसान'],['Previous period','पिछली अवधि']],
+    mudra:[['PMMY loans sanctioned','स्वीकृत पीएमएमवाई ऋण'],['Approved (₹ crore)','स्वीकृत (₹ करोड़)'],['Disbursed (₹ crore)','वितरित (₹ करोड़)']],
+    urban:[['Completed (lakh)','पूरे (लाख)'],['Started (lakh)','शुरू (लाख)'],['Sanctioned (lakh)','स्वीकृत (लाख)']],
+    ujjwala:[['Connections released','जारी कनेक्शन']],
+    clean:[['ODF Plus villages','ओडीएफ प्लस गाँव'],['Model villages','मॉडल गाँव'],['SBM villages','मिशन के गाँव']]
+  }
+  function showReports(current) {
+    for(const [id,fields] of Object.entries(labels)){
+      const output=get('metrics-'+id)
+      const saved=dashboard[id]
+      const incoming=current?.[id]
+      const valid=incoming?.checked>=saved.checked && incoming.checked<=Date.now()+86400000
+        && Array.isArray(incoming.metrics) && incoming.metrics.length===fields.length
+        && incoming.metrics.every(x=>Number.isFinite(x)&&x>0&&x<1e10)
+      const report=valid?incoming:saved
+      const recent=valid && report.ok && Date.now()-report.checked<86400000
+      const rows=fields.map((label,i)=>{
+        const line=node('div',t(...label))
+        if(i===1 && report.prior)line.append(' · '+report.prior)
+        line.append(node('b',number(report.metrics[i])))
+        return line
+      })
+      const period=[report.year,report.asOf && date(report.asOf)].filter(Boolean).join(' · ')
+      if(period)rows.unshift(node('small',period))
+      rows.push(node('small',(recent?t('Source checked','स्रोत जाँचा'):t('Saved figures','सहेजे आँकड़े'))+' · '+date(report.checked)))
+      output.replaceChildren(...rows)
+    }
+  }
+  showReports(null)
+  read('progress.json').then(showReports).catch(()=>showReports(null))
+
   const news=get('bulletins')
   read('policy-news.json').then(feed=>{
     news.textContent=t('PIB announcements checked ','पीआईबी सूचनाओं की जाँच ')+date(feed.checked)
