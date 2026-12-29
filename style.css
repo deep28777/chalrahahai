@@ -543,3 +543,8 @@ body[data-id=missions] h1{font-size:clamp(27px,3vw,43px);margin:8px 0 20px}
  .scope button{flex:none}
  .report div{flex-wrap:wrap;gap:2px 8px}
 }
+.missions .localResults {margin:12px 0;font-size:.9rem;line-height:1.5}
+.localResults summary {cursor:pointer;padding:10px 0;font-weight:650}
+.localResults>div {max-height:240px;overflow:auto}
+.localResults [data-area] {border-left:3px solid #16977d;padding:6px 12px;margin:6px 0;background:rgba(21,151,125,.07)}
+.missions [hidden]{display:none!important}

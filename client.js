@@ -253,9 +253,17 @@ setInterval(refreshDeadlines,30000);
     let count = 0
     const query = key(search.value)
     for (const card of cards) {
-      const content = card.dataset.key + ' ' + card.textContent
-      card.hidden = (scope !== 'all' && !card.dataset.group.split(' ').includes(scope))
-        || (get('region').value && card.dataset.region !== get('region').value)
+      const region=get('region').value
+      const panel=card.querySelector('.localResults')
+      const local=panel && region && region!=='India'
+      if(panel && panel.dataset.focus!==region){
+        panel.dataset.focus=region
+        panel.open=!!local
+        for(const item of panel.querySelectorAll('[data-area]'))item.hidden=!!local && item.dataset.area!==region
+      }
+      const content = card.dataset.key + ' ' + (panel?[...card.children].filter(x=>x!==panel).map(x=>x.textContent).join(' '):card.textContent)
+      card.hidden = (scope !== 'all' && !(local && (scope==='state'||scope==='territory' && cards.some(c=>c.dataset.region===region && c.dataset.group.includes('territory')))) && !card.dataset.group.split(' ').includes(scope))
+        || (!local && get('region').value && card.dataset.region !== get('region').value)
         || (get('stage').value !== 'all' && card.dataset.stage !== get('stage').value)
         || !key(content).includes(query)
       if (!card.hidden) count++
@@ -273,7 +281,7 @@ setInterval(refreshDeadlines,30000);
   }
   for (const tab of tabs) tab.onclick = () => {
     scope = tab.dataset.scope
-    get('region').value = ''
+    if(!['campaign','all'].includes(scope))get('region').value = ''
     get('stage').value = 'all'
     filter()
   }
@@ -359,6 +367,7 @@ setInterval(refreshDeadlines,30000);
   const dashboard = JSON.parse(get('dashboardData').textContent)
   const labels = {
     kisan:[['Farmers benefited','लाभार्थी किसान'],['Previous period','पिछली अवधि']],
+    housing:[['Completed homes','पूरे घर'],['Sanctioned homes','स्वीकृत घर'],['Operational target','कार्य लक्ष्य']],
     mudra:[['PMMY loans sanctioned','स्वीकृत पीएमएमवाई ऋण'],['Approved (₹ crore)','स्वीकृत (₹ करोड़)'],['Disbursed (₹ crore)','वितरित (₹ करोड़)']],
     urban:[['Completed (lakh)','पूरे (लाख)'],['Started (lakh)','शुरू (लाख)'],['Sanctioned (lakh)','स्वीकृत (लाख)']],
     ujjwala:[['Connections released','जारी कनेक्शन']],
@@ -373,6 +382,17 @@ setInterval(refreshDeadlines,30000);
         && Array.isArray(incoming.metrics) && incoming.metrics.length===fields.length
         && incoming.metrics.every(x=>Number.isFinite(x)&&x>0&&x<1e10)
       const report=valid?incoming:saved
+      if(id==='housing'){
+        const bar=get('housing').querySelector('progress')
+        const done=report.metrics[0], total=bar.max
+        const unit=t('houses','घर')
+        bar.value=done
+        const measure=bar.parentElement
+        measure.querySelector('b').textContent=number(done)+' / '+number(total)+' '+unit
+        measure.querySelector('strong').textContent=(100*done/total).toFixed(1)+'%'
+        measure.querySelector('small').textContent=t('Remaining','शेष')+' · '+number(total-done)+' '+unit
+        get('housing').querySelector('.references small').textContent=t('Evidence date','स्रोत की तारीख')+' · '+date(report.asOf)
+      }
       const recent=valid && report.ok && Date.now()-report.checked<86400000
       const rows=fields.map((label,i)=>{
         const line=node('div',t(...label))
